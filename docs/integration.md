@@ -1,5 +1,9 @@
 # Registration integration (auto class allocation + sync)
 
+How all three school apps connect, and the yearly roll-over: student-registration
+`docs/school-systems.md`. At the roll-over (`school:start-year`) every student comes back
+in `removed` on the next sync, so last year's class enrolments are dropped here.
+
 Students are **enrolled automatically** from the sibling
 [student-registration](../../student-registration) app. When a parent pays,
 registration allocates each child to a class from their day-school year; this
