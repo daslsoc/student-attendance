@@ -1,13 +1,23 @@
 name: Tests
 
+# Minutes: the free plan allows 2,000/month. A push that is a PR merge was already
+# tested on the PR, and docs-only pushes cannot break anything, so push runs skip both.
+# Pull requests always run the full suite.
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches: [ main ]
 
 jobs:
   test:
+    if: >-
+      github.event_name != 'push' ||
+      !(startsWith(github.event.head_commit.message, 'Merge pull request #') ||
+        contains(github.event.head_commit.message, '(#'))
     name: PHPUnit
     runs-on: ubuntu-latest
     services:
@@ -63,6 +73,10 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   lint:
+    if: >-
+      github.event_name != 'push' ||
+      !(startsWith(github.event.head_commit.message, 'Merge pull request #') ||
+        contains(github.event.head_commit.message, '(#'))
     name: Pint
     runs-on: ubuntu-latest
     steps:
@@ -81,6 +95,10 @@ jobs:
         run: vendor/bin/pint --test
 
   js:
+    if: >-
+      github.event_name != 'push' ||
+      !(startsWith(github.event.head_commit.message, 'Merge pull request #') ||
+        contains(github.event.head_commit.message, '(#'))
     name: Vitest
     runs-on: ubuntu-latest
     env:
