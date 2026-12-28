@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\TwoFactor;
 use App\Support\ActivityLogger;
 use App\Support\AdminSafety;
 use App\Support\CurrentTeacher;
@@ -202,5 +203,28 @@ class UserAdminController extends Controller
         );
 
         return back()->with('message', "{$user->name} has been reactivated.");
+    }
+
+    /**
+     * Lost phone and recovery codes (OPS-11): turn the teacher's two-factor
+     * sign-in off. If it is required, they set it up again at their next
+     * sign-in. Not for your own account: another administrator must do it.
+     */
+    public function resetTwoFactor(User $user): RedirectResponse
+    {
+        if ((int) $user->id === (int) CurrentTeacher::get()?->id) {
+            return back()->withErrors(['user' => 'Ask another administrator to reset your own two-factor sign-in.']);
+        }
+
+        TwoFactor::disable($user);
+
+        ActivityLogger::adminAction(
+            'auth.2fa.admin_reset',
+            "Reset two-factor sign-in for {$user->name}",
+            $user,
+            ['email' => $user->email],
+        );
+
+        return back()->with('message', "Two-factor sign-in for {$user->name} is off. They set it up again at their next sign-in if it is required.");
     }
 }

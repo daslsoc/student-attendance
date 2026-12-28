@@ -39,4 +39,23 @@
         <a href="{{ route('admin.users.index') }}" class="btn btn-link">Cancel</a>
     </div>
 </form>
+
+{{-- Two-factor sign-in (OPS-11) --}}
+<div class="card mt-4" style="max-width: 40rem;">
+    <div class="card-body">
+        <h2 class="h5">Two-factor sign-in</h2>
+        @if($user->two_factor_confirmed_at)
+            <p class="mb-2">On since {{ $user->two_factor_confirmed_at->format('j M Y') }}.</p>
+            @if($user->id !== $currentTeacherId)
+                <p class="text-muted small">Lost their phone and their recovery codes? Reset it, then they set it up again at their next sign-in.</p>
+                <form method="POST" action="{{ route('admin.users.two-factor.reset', $user) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Reset two-factor sign-in</button>
+                </form>
+            @endif
+        @else
+            <p class="mb-0">Off.</p>
+        @endif
+    </div>
+</div>
 @endsection

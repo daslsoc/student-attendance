@@ -46,6 +46,8 @@ class User extends Authenticatable
         'remember_token',
         'login_token',
         'login_token_expires_at',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -59,6 +61,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'login_token_expires_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
