@@ -4,12 +4,15 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserAdminController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookDistributionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\RegistrationSyncController;
+use App\Http\Controllers\TwoFactorSettingsController;
 use App\Http\Middleware\EnsureTeacherAuthenticated;
+use App\Http\Middleware\EnsureTwoFactor;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +27,21 @@ Route::get('/login/{token}', [AuthController::class, 'loginUsingToken'])->name('
 // Signed-in area. EnsureTeacherAuthenticated also re-checks that the account is
 // still active on every request, and each route names the permission atom
 // (config/permissions.php) its page needs.
-Route::middleware([EnsureTeacherAuthenticated::class])->group(function () {
+Route::middleware([EnsureTeacherAuthenticated::class, EnsureTwoFactor::class])->group(function () {
+    // Two-factor sign-in (OPS-11). EnsureTwoFactor lets a session waiting for
+    // a code reach only the challenge routes, and a teacher who must set it up
+    // only the settings routes.
+    Route::get('/two-factor/challenge', [TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('/two-factor/challenge', [TwoFactorChallengeController::class, 'verify'])
+        ->middleware('throttle:10,1')->name('two-factor.challenge.verify');
+    Route::post('/two-factor/challenge/cancel', [TwoFactorChallengeController::class, 'cancel'])->name('two-factor.challenge.cancel');
+    Route::get('/two-factor', [TwoFactorSettingsController::class, 'show'])->name('two-factor.settings');
+    Route::post('/two-factor/setup', [TwoFactorSettingsController::class, 'setup'])->name('two-factor.settings.setup');
+    Route::post('/two-factor/confirm', [TwoFactorSettingsController::class, 'confirm'])
+        ->middleware('throttle:10,1')->name('two-factor.settings.confirm');
+    Route::post('/two-factor/disable', [TwoFactorSettingsController::class, 'disable'])
+        ->middleware('throttle:10,1')->name('two-factor.settings.disable');
+
     Route::get('/attendance-selection', [AttendanceController::class, 'index'])
         ->middleware('can:mark_attendance')->name('attendance.selection');
     Route::get('/attendance', [AttendanceController::class, 'showForm'])
@@ -65,6 +82,7 @@ Route::middleware([EnsureTeacherAuthenticated::class])->group(function () {
         // "Remove" is a deactivation, so it's a POST, not a DELETE.
         Route::post('/admin/users/{user}/deactivate', [UserAdminController::class, 'deactivate'])->name('admin.users.deactivate');
         Route::post('/admin/users/{user}/reactivate', [UserAdminController::class, 'reactivate'])->name('admin.users.reactivate');
+        Route::post('/admin/users/{user}/two-factor/reset', [UserAdminController::class, 'resetTwoFactor'])->name('admin.users.two-factor.reset');
     });
 
     // Roles and their permissions.

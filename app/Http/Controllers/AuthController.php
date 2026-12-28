@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\LoginLinkMail;
 use App\Models\User;
+use App\Services\TwoFactor;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -92,7 +93,16 @@ class AuthController extends Controller
         ]);
         Log::info('Teacher logged in', ['teacher_id' => $teacher->id]);
 
-        return redirect()->route($this->landingRoute($teacher));
+        // OPS-11: with two-factor sign-in on, the link alone isn't enough:
+        // EnsureTwoFactor keeps the session on the code page until a code
+        // from the teacher's authenticator app is accepted.
+        if (TwoFactor::isEnabled($teacher)) {
+            session([TwoFactor::SESSION_PENDING => true]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        return redirect()->route(self::landingRoute($teacher));
     }
 
     /**
@@ -103,7 +113,7 @@ class AuthController extends Controller
      * rough order of usefulness and pick the first one their role allows; the
      * help page needs no permission, so there is always an answer.
      */
-    private function landingRoute(User $teacher): string
+    public static function landingRoute(User $teacher): string
     {
         $pages = [
             'mark_attendance' => 'attendance.selection',

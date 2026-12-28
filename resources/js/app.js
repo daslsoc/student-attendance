@@ -10,3 +10,7 @@ import { initStudentSelector } from './studentSelector';
 // a grid of student buttons; initStudentSelector is a no-op on pages without
 // them.
 document.addEventListener('DOMContentLoaded', () => initStudentSelector());
+
+// Two-factor sign-in set-up (OPS-11): draws the QR code, if the page has one.
+import { renderQrCodes } from './two-factor-qr';
+document.addEventListener('DOMContentLoaded', () => renderQrCodes());

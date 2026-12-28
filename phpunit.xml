@@ -34,6 +34,11 @@
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <server name="CACHE_STORE" value="array" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>
+        <!-- Two-factor sign-in (OPS-11) is required for everyone by default;
+             tests that aren't about it would all land on the set-up page.
+             TwoFactorTest turns it on. -->
+        <server name="TWO_FACTOR_REQUIRED_FOR_ADMINS" value="false" force="true"/>
+        <server name="TWO_FACTOR_REQUIRED_FOR_EVERYONE" value="false" force="true"/>
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>
         <server name="PULSE_ENABLED" value="false" force="true"/>

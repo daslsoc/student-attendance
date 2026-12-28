@@ -24,12 +24,12 @@
         <img src="/images/logo.png" alt="logo" width="27" height="30" class="d-inline-block align-text-top">
         {{ config('app.name', 'Attendance System') }}
       </a>
-      @if(session('teacher_logged_in'))
+      @if(session('teacher_logged_in') && ! session(\App\Services\TwoFactor::SESSION_PENDING))
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       @endif
-      @if(session('teacher_logged_in'))
+      @if(session('teacher_logged_in') && ! session(\App\Services\TwoFactor::SESSION_PENDING))
       <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
         {{-- Each item is shown only to roles carrying the matching permission —
              the routes enforce the same atoms server-side, so hiding a link is
@@ -83,6 +83,7 @@
             </ul>
           </div>
           @endcanany
+          <a class="nav-link" href="{{route('two-factor.settings')}}">Two-factor sign-in</a>
           <a class="nav-link" aria-current="page" href="{{route('help')}}">Help</a>
         </div>
       </div>
