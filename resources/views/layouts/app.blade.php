@@ -111,10 +111,8 @@
 
     @yield('content')
   </div>
-  {{-- Bootstrap's own JS now ships in the Vite bundle (see resources/js/app.js).
-       Full jQuery (not slim) stays on a CDN: DataTables on the Edit Attendance /
-       Full Year Report pages needs it. --}}
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  {{-- Bootstrap's JS ships in the Vite bundle (resources/js/app.js). jQuery and
+       DataTables load only on the pages that need them (resources/js/admin-tables.js). --}}
 
   @yield('scripts')
 

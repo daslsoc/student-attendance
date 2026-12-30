@@ -20,6 +20,9 @@
         "vitest": "^5.0.1"
     },
     "dependencies": {
-        "bootstrap": "^5.3.9"
+        "bootstrap": "^5.3.9",
+        "datatables.net": "2.1.8",
+        "datatables.net-bs5": "2.1.8",
+        "jquery": "3.7.1"
     }
 }
