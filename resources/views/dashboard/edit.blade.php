@@ -113,7 +113,7 @@
 @endpush
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
   // DataTables comes from the deferred Vite module, so wait for it.
   document.addEventListener('DOMContentLoaded', function () {
     // Search + sort by name. Paging is OFF on purpose: every checkbox must stay

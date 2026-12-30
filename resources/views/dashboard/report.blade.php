@@ -66,7 +66,7 @@
 @endpush
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
   // DataTables comes from the deferred Vite module, so wait for it.
   document.addEventListener('DOMContentLoaded', function () {
     // Searchable, sortable, paginated. Only the Student name and Total days

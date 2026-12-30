@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(LogSlowRequests::class);
 
         // Add baseline security headers to every web response.
+        // Browsers POST CSP violation reports without a CSRF token.
+        $middleware->validateCsrfTokens(except: ['csp-report']);
+
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);

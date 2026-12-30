@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // CSP violation reports (OPS-17); read with `artisan csp:summary`.
+        'csp' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/csp.log'),
+            'level' => 'info',
+            'days' => 14,
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
