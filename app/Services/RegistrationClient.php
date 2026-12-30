@@ -34,10 +34,15 @@ class RegistrationClient
             );
         }
 
+        if (app()->isProduction() && ! str_starts_with(strtolower($url), 'https://')) {
+            throw new RegistrationApiException('REGISTRATION_API_URL must be https:// in production. Refusing to send the token over plain http.');
+        }
+
         try {
             $response = Http::baseUrl(rtrim($url, '/'))
                 ->withToken($token)
                 ->acceptJson()
+                ->connectTimeout(5)
                 ->timeout(10)
                 ->get('/api/integration/changes', $since ? ['since' => $since] : []);
         } catch (\Throwable $e) {

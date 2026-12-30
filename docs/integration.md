@@ -90,6 +90,16 @@ long-running worker:
   */5 * * * * cd /path/to/student-attendance && php artisan registration:sync >> storage/logs/sync.log 2>&1
   ```
 
+- **Safety guard** — a sync that would unenrol more than 25% of the currently
+  enrolled students (and more than 5 of them) is **blocked**: nothing is saved,
+  an error is logged, the command exits non-zero and the Sync now button shows
+  the message. Tune with `REGISTRATION_MAX_DELETE_PERCENT` /
+  `REGISTRATION_MAX_DELETE_MINIMUM`. **The yearly roll-over** (every student
+  comes back in `removed`) trips this on purpose: run it once by hand with
+  `php-8.4 artisan registration:sync --force`. A malformed student record is
+  skipped with a warning, and only one sync runs at a time (cron and the button
+  share a lock; a second run says "already running"). In production the
+  registration URL must be `https://`.
 - **Manual** — the **Registration Sync** page (in the nav) shows the last sync
   time and a **Sync now** button (`php artisan registration:sync` under the
   hood).
