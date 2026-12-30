@@ -2,7 +2,7 @@
 
 **System:** `student-attendance` · **Tier:** App · ASVS L1 · **Repo:** `daslsoc/student-attendance` · **URL:** https://student-attendance.slbvc.org
 **Created:** 2026-12-30 from `estate/templates/laravel-hardening.md` (template v1)
-**Last reviewed:** 2026-12-30
+**Last reviewed:** 2026-12-30 (fixes on branch security/ops-12-hardening)
 
 This is the app's hardening tracker. It has three parts:
 
@@ -123,7 +123,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 - **Refs:** A02:2025 · ASVS V3.4
 
 #### T-A02-3 🟡 HTTPS forced in the app, not just at the edge
-- **Status:** 🟡 · **Evidence:** partial. `git grep -n "forceScheme|forceHttps" -- app bootstrap` found nothing, and live `APP_URL=http://student-attendance.slbvc.org`. Today the login link comes from `route('login.token')` (AuthController.php:54), which uses the scheme of the request, so it is https when the teacher uses https and NET-01 redirects http. It would come out as http in any console or queued context. The 301 to https hides this. Fix: set `APP_URL` to https on the server and add `URL::forceScheme('https')` when production in AppServiceProvider.php:21.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: `URL::forceScheme('https')` in production (AppServiceProvider). · **Evidence (before the fix):** partial. `git grep -n "forceScheme|forceHttps" -- app bootstrap` found nothing, and live `APP_URL=http://student-attendance.slbvc.org`. Today the login link comes from `route('login.token')` (AuthController.php:54), which uses the scheme of the request, so it is https when the teacher uses https and NET-01 redirects http. It would come out as http in any console or queued context. The 301 to https hides this. Fix: set `APP_URL` to https on the server and add `URL::forceScheme('https')` when production in AppServiceProvider.php:21.
 - **Why:** generated URLs (emails, redirects, signed links) come out as `http://` behind a TLS-terminating proxy.
 - **Fix:** `URL::forceScheme('https')` when `app()->isProduction()`.
 - **Refs:** A04:2025 · ASVS V12 · Guide 7
@@ -135,7 +135,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 - **Refs:** A02:2025 · Guide 6.4
 
 #### T-A02-5 🔵 Boot fails loudly if `APP_KEY` is missing or default
-- **Status:** ❌ · **Evidence:** `AppServiceProvider::boot()` only sets the paginator (AppServiceProvider.php:21-26). No check on `APP_KEY`. `.env.dusk` is tracked and holds a Dusk-only `APP_KEY` (see P-12). Low risk because the live site is working with a real key. Fix: throw in `boot()` if production and key is empty.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: boot throws a clear `RuntimeException` when `APP_KEY` is empty. · **Evidence (before the fix):** `AppServiceProvider::boot()` only sets the paginator (AppServiceProvider.php:21-26). No check on `APP_KEY`. `.env.dusk` is tracked and holds a Dusk-only `APP_KEY` (see P-12). Low risk because the live site is working with a real key. Fix: throw in `boot()` if production and key is empty.
 - **Why:** a blank/example key makes encrypted cookies and `encrypted` casts forgeable.
 - **Fix:** guard in `AppServiceProvider::boot()` for production.
 - **Refs:** A04:2025 · Guide 6.3
@@ -143,7 +143,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 ### A03 Software supply chain
 
 #### T-A03-1 🟠 No CDN scripts without Subresource Integrity, or bundle them
-- **Status:** 🟡 · **Evidence:** partial. Bootstrap is bundled by Vite (layouts/app.blade.php:14). DataTables 2.1.8 loads from `cdn.datatables.net` with `integrity=` and `crossorigin` (dashboard/edit.blade.php:112-117, dashboard/report.blade.php:65-70). jQuery 3.7.1 loads from `code.jquery.com` with NO integrity (layouts/app.blade.php:113), and is loaded on every page. This is also scorecard SC-09 and CLAUDE.md's rule. Fix: `npm i jquery datatables.net-bs5`, import in resources/js, drop all CDN tags. This also makes a tight CSP easy.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: jQuery 3.7.1 and DataTables 2.1.8 are npm packages built by Vite (resources/js/admin-tables.js); no CDN tags remain (SC-09). · **Evidence (before the fix):** partial. Bootstrap is bundled by Vite (layouts/app.blade.php:14). DataTables 2.1.8 loads from `cdn.datatables.net` with `integrity=` and `crossorigin` (dashboard/edit.blade.php:112-117, dashboard/report.blade.php:65-70). jQuery 3.7.1 loads from `code.jquery.com` with NO integrity (layouts/app.blade.php:113), and is loaded on every page. This is also scorecard SC-09 and CLAUDE.md's rule. Fix: `npm i jquery datatables.net-bs5`, import in resources/js, drop all CDN tags. This also makes a tight CSP easy.
 - **Why:** a compromised or floating CDN tag (`@3.x.x`) runs arbitrary JS on every page.
 - **Fix:** bundle through Vite, or pin exact versions with `integrity=` + `crossorigin`.
 - **Refs:** A03:2025 · A08:2025 · ASVS V3.6
@@ -211,7 +211,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 ### A07 Authentication failures
 
 #### T-A07-1 🟠 Session regenerated on login, invalidated on logout and password change
-- **Status:** 🟡 · **Evidence:** partial. Session ID is regenerated at sign-in (AuthController.php:85) and the session is invalidated when the account is deactivated or removed (EnsureTeacherAuthenticated.php:26-32). BUT there is no sign-out: `git grep -niE "logout|signout|sign out" -- app routes resources` found nothing. A teacher on a shared school computer cannot end the session; it lasts until the 2-hour idle limit or the 4-hour link limit. Also a changed email or role does not end live sessions of that person (role is re-read, so role is fine). See P-02.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: sign-out exists (see P-02). · **Evidence (before the fix):** partial. Session ID is regenerated at sign-in (AuthController.php:85) and the session is invalidated when the account is deactivated or removed (EnsureTeacherAuthenticated.php:26-32). BUT there is no sign-out: `git grep -niE "logout|signout|sign out" -- app routes resources` found nothing. A teacher on a shared school computer cannot end the session; it lasts until the 2-hour idle limit or the 4-hour link limit. Also a changed email or role does not end live sessions of that person (role is re-read, so role is fine). See P-02.
 - **Fix:** `$request->session()->regenerate()` on login; `Auth::logoutOtherDevices()` on password change; `AuthenticateSession` middleware.
 - **Refs:** A07:2025 · ASVS V7 · Guide 2.4
 
@@ -227,7 +227,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 ### A08 Software and data integrity
 
 #### T-A08-1 🟡 Outbound HTTP has timeouts; webhooks verify signatures
-- **Status:** 🟡 · **Evidence:** partial. The only outbound call is RegistrationClient.php:38-42: `->timeout(10)`, bearer token from env, and 401/other errors handled (:47-55). Missing: `connectTimeout`, no retry or backoff, no check that `REGISTRATION_API_URL` is https (config comment only, config/integration.php:6-7). No inbound webhooks (nothing to sign). See P-06.
+- **Status:** 🟡 partly fixed on branch security/ops-12-hardening: `connectTimeout(5)` added (see P-06). Left: retry/backoff; no inbound webhooks here. · **Evidence (before the fix):** partial. The only outbound call is RegistrationClient.php:38-42: `->timeout(10)`, bearer token from env, and 401/other errors handled (:47-55). Missing: `connectTimeout`, no retry or backoff, no check that `REGISTRATION_API_URL` is https (config comment only, config/integration.php:6-7). No inbound webhooks (nothing to sign). See P-06.
 - **Why:** no timeout = one slow partner exhausts PHP workers; unsigned webhooks (Stripe etc.) can be forged.
 - **Fix:** `Http::timeout(10)->connectTimeout(5)`; verify `Stripe-Signature` / HMAC.
 - **Refs:** A08:2025 · ASVS V10
@@ -235,7 +235,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 ### A09 Logging and alerting
 
 #### T-A09-1 🟡 No secrets or sensitive personal data in logs
-- **Status:** 🟡 · **Evidence:** partial. Good: login logs `teacher_id` only (AuthController.php:64, 93); model hooks log ids and `student_number`, never names (Student.php:29-35). Bad: teacher NAMES are logged at AttendanceController.php:83, 103 and BookDistributionController.php:81, 100 (`session('teacher_name')`); lists of student numbers are logged at :83 and :81; Attendance hooks log per-row date + student number (Attendance.php:21-27) at `info`, and live `LOG_LEVEL=debug` keeps all of it. No tokens or emails in logs (grep of `Log::`). Registration sync errors log `$e->getMessage()`, which can include the API host. Fix: log `teacher_id`; set `LOG_LEVEL=warning` only after moving the audit lines to a dedicated channel.
+- **Status:** 🟡 partly fixed on branch security/ops-12-hardening: attendance and book-distribution info lines log `teacher_id` and counts, not names or student-number lists (`attendance:recover-from-log` reads only the model's `Attendance deleted` lines, so it is unaffected). Left: sign-in audit lines (P-09). · **Evidence (before the fix):** partial. Good: login logs `teacher_id` only (AuthController.php:64, 93); model hooks log ids and `student_number`, never names (Student.php:29-35). Bad: teacher NAMES are logged at AttendanceController.php:83, 103 and BookDistributionController.php:81, 100 (`session('teacher_name')`); lists of student numbers are logged at :83 and :81; Attendance hooks log per-row date + student number (Attendance.php:21-27) at `info`, and live `LOG_LEVEL=debug` keeps all of it. No tokens or emails in logs (grep of `Log::`). Registration sync errors log `$e->getMessage()`, which can include the API host. Fix: log `teacher_id`; set `LOG_LEVEL=warning` only after moving the audit lines to a dedicated channel.
 - **Check:** grep `Log::` calls for passwords, tokens, passport/medical fields; mask them.
 - **Refs:** A09:2025 · ASVS V16
 
@@ -268,7 +268,7 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 - **Refs:** A07:2025 · ASVS V6.3 · Guide 2.5
 
 #### P-02 🟠 No way to sign out
-- **Status:** ❌ · **Evidence:** `git grep -niE "logout|signout|sign out" -- app routes resources` found nothing. Sessions end only on idle timeout (120 min), token expiry (4 h) or deactivation (EnsureTeacherAuthenticated.php:26-32).
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: `POST /logout` (LogoutController) forgets the teacher, clears the stored link token, invalidates the session and CSRF token; Sign out button in the nav. · **Evidence (before the fix):** `git grep -niE "logout|signout|sign out" -- app routes resources` found nothing. Sessions end only on idle timeout (120 min), token expiry (4 h) or deactivation (EnsureTeacherAuthenticated.php:26-32).
 - **Why:** teachers use shared school computers and phones. The next person can open the attendance pages, which show children's names.
 - **Fix:** `POST /logout` (CSRF) that calls `session()->invalidate()` and clears `login_token`; a Logout item in the nav (layouts/app.blade.php:~60-90); a feature test. Size S.
 - **Refs:** A07:2025 · ASVS V7.4 · Guide 2.4
@@ -280,19 +280,19 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 - **Refs:** A01:2025 · ASVS V6.4 · Guide 2.7
 
 #### P-04 🟠 Registration sync has no guard on how many students it removes
-- **Status:** ❌ · **Evidence:** `RegistrationSyncService.php:78-86` deletes the enrolments of every number in `$payload['removed']` with no cap; the response is trusted as is. A buggy or compromised registration API (or an empty roster) can unenrol every child in one run, and the cron runs every 5 minutes (docs/integration.md:90). Student rows and attendance history are kept (:73-77 comment), so it is recoverable, but class lists would be empty on a school day. Dry run exists (`--dry-run`, RegistrationSync.php:23).
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: a sync that would unenrol more than 25% (and more than 5) of enrolled students is blocked, nothing saved, error logged, command exits 1, the button shows the message; `--force` overrides (yearly roll-over, see docs/integration.md). · **Evidence (before the fix):** `RegistrationSyncService.php:78-86` deletes the enrolments of every number in `$payload['removed']` with no cap; the response is trusted as is. A buggy or compromised registration API (or an empty roster) can unenrol every child in one run, and the cron runs every 5 minutes (docs/integration.md:90). Student rows and attendance history are kept (:73-77 comment), so it is recoverable, but class lists would be empty on a school day. Dry run exists (`--dry-run`, RegistrationSync.php:23).
 - **Why:** one bad response wipes every roster.
 - **Fix:** refuse a run if `removed` is more than, say, 20 children or 25% of enrolled students, log `error` and show it on the sync page; allow an explicit override flag for the yearly roll-over (`school:start-year` makes every student come back in `removed`, docs/integration.md:4-5) and for the first run. Add a feature test. Size M.
 - **Refs:** A08:2025 · A10:2025 · ASVS V16
 
 #### P-05 🟡 Bad data from the registration API is not handled cleanly
-- **Status:** 🟡 · **Evidence:** the client reads JSON with defaults (RegistrationClient.php:57-62) but nothing checks the shape. In the service, `$child['student_number']` (RegistrationSyncService.php:54), `foreach ($payload['students'])` (:52) and `foreach ($payload['removed'])` (:78) fail with a TypeError or "undefined array key" if a field is missing or not an array. Those are not `RegistrationApiException`, so the command crashes with a trace (RegistrationSync.php:25-33 only catches the API exception) and the button returns a 500 (RegistrationSyncController.php:24-31). The whole run is in a transaction, so data is rolled back (:50-100): safe, but noisy. `last_changed_at` is stored unvalidated (:88). Good: missing class or subject only skips with a warning (:143-150), blank class is left alone.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: every record is validated; bad records are skipped with a warning, a wrong top-level shape is a `RegistrationApiException`, bad `last_changed_at` is ignored. · **Evidence (before the fix):** the client reads JSON with defaults (RegistrationClient.php:57-62) but nothing checks the shape. In the service, `$child['student_number']` (RegistrationSyncService.php:54), `foreach ($payload['students'])` (:52) and `foreach ($payload['removed'])` (:78) fail with a TypeError or "undefined array key" if a field is missing or not an array. Those are not `RegistrationApiException`, so the command crashes with a trace (RegistrationSync.php:25-33 only catches the API exception) and the button returns a 500 (RegistrationSyncController.php:24-31). The whole run is in a transaction, so data is rolled back (:50-100): safe, but noisy. `last_changed_at` is stored unvalidated (:88). Good: missing class or subject only skips with a warning (:143-150), blank class is left alone.
 - **Why:** one malformed record stops all syncing until someone reads the log.
 - **Fix:** validate the payload (student_number numeric string, names strings max 255, arrays of the right type, `last_changed_at` a date) and throw `RegistrationApiException`; skip and warn on a single bad child instead of aborting. Size M.
 - **Refs:** A10:2025 · ASVS V16, V2
 
 #### P-06 🟡 Sync connection hardening: https check, connect timeout, locking
-- **Status:** 🟡 · **Evidence:** `->timeout(10)` only (RegistrationClient.php:41); no `connectTimeout`, retry or https check on `REGISTRATION_API_URL` (config/integration.php:6-7 says https is required but nothing enforces it). The token is read from env and sent as a bearer token (:39), never logged; the error message shown to teachers can include the host (:44). `POST /registration-sync` has no throttle, and cron plus the button can run at the same time (no lock, RegistrationSyncController.php:24).
+- **Status:** 🟡 partly fixed on branch security/ops-12-hardening: connect timeout 5s, non-https URL refused in production, `Cache::lock` stops cron and the button overlapping. Left: `throttle` on `POST /registration-sync` (routes/web.php), retry/backoff. · **Evidence (before the fix):** `->timeout(10)` only (RegistrationClient.php:41); no `connectTimeout`, retry or https check on `REGISTRATION_API_URL` (config/integration.php:6-7 says https is required but nothing enforces it). The token is read from env and sent as a bearer token (:39), never logged; the error message shown to teachers can include the host (:44). `POST /registration-sync` has no throttle, and cron plus the button can run at the same time (no lock, RegistrationSyncController.php:24).
 - **Why:** a plain-http URL would send the shared token in the clear; two runs at once can double up.
 - **Fix:** refuse a non-https URL when `app()->isProduction()`; `->connectTimeout(5)`; `Cache::lock('registration-sync', 120)`; `throttle:3,1` on the POST; show a generic message to the teacher and keep detail in the log. Size S.
 - **Refs:** A08:2025 · ASVS V12
@@ -328,13 +328,13 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 - **Refs:** APP-06 · ASVS V6.5 · T1078
 
 #### P-12 🔵 `.env.dusk` is tracked and holds a key and a database password
-- **Status:** 🟡 · **Evidence:** `git ls-files .env.dusk` lists it; it contains `APP_KEY=base64:...`, `DB_PASSWORD=secret` and `APP_DEBUG=true` for the Dusk container only (`APP_ENV=dusk`). The scorecard (GH-07) does not catch this file name.
+- **Status:** 🟡 accepted (test only), see Decisions. Left: a comment at the top of `.env.dusk` saying the key is for tests only, and a by-hand check that the live `APP_KEY` differs. · **Evidence (before the fix):** `git ls-files .env.dusk` lists it; it contains `APP_KEY=base64:...`, `DB_PASSWORD=secret` and `APP_DEBUG=true` for the Dusk container only (`APP_ENV=dusk`). The scorecard (GH-07) does not catch this file name.
 - **Why:** low risk if the key is never used on a real server; the repo is public (Dependabot and secret scanning are on).
 - **Fix:** keep it, but say in the file that the key is for tests only, and make sure the live `APP_KEY` was never this one (compare by hand). Size S.
 - **Refs:** GH-07 · A02:2025
 
 #### P-13 🔵 Demo seeder has no production guard
-- **Status:** 🟡 · **Evidence:** `DemoDataSeeder.php:35` creates `demo.teacher@example.com` with `Hash::make('password')`; the class has no `isProduction()` check (docblock at :23 says it adds rows to real data). Password sign-in does not exist, so the password is unused; the account would still be a teacher record.
+- **Status:** ✅ 2026-12-30, fixed on branch security/ops-12-hardening: `DemoDataSeeder` throws in production. · **Evidence (before the fix):** `DemoDataSeeder.php:35` creates `demo.teacher@example.com` with `Hash::make('password')`; the class has no `isProduction()` check (docblock at :23 says it adds rows to real data). Password sign-in does not exist, so the password is unused; the account would still be a teacher record.
 - **Why:** a demo teacher with a role on the live site is a stray account.
 - **Fix:** `if (app()->isProduction()) return;` at the top of `run()`. Size S.
 - **Refs:** A02:2025
@@ -351,6 +351,8 @@ Project notes on baseline controls (how this app meets them, or why it doesn't):
 | 2026-07 (docs/security.md) | Audit trail lines for attendance go to the shared laravel.log | Deferred (follow-up 2) | Waiting for a dedicated channel |
 | 2026-07 (docs/security.md) | Validation stays inline, not in FormRequests | Deferred (follow-up 3) | Behaviour risk; see T-A05-3 |
 | 2026-12-30 | Passwords: not applicable | No passwords in this app | Magic-link sign-in; `users.password` is nullable and never read |
+| 2026-12-30 | Two-factor branch (PR #62) files not touched | Deferred until PR #62 merges: P-01 same reply for unknown emails + per-email throttle; P-03 hashing / single-use of the link token; P-08 self role edit and token clearing on email change; P-09 sign-in audit lines | They change `AuthController.php`, `UserAdminController.php` and `User.php`, which the two-factor branch also changes |
+| 2026-12-30 | `.env.dusk` holds a test-only `APP_KEY` and DB password | Accepted | Used only by the Dusk container (`APP_ENV=dusk`); never a live key |
 | 2026-12-30 | Yearly roll-over removes every student at once | Expected, not a fault | `school:start-year` in registration; a max-delete guard (P-04) needs an override for it |
 
 ## Already good: don't regress
