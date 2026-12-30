@@ -84,6 +84,10 @@
           </div>
           @endcanany
           <a class="nav-link" aria-current="page" href="{{route('help')}}">Help</a>
+          <form method="POST" action="{{ route('logout') }}" class="d-flex ms-lg-auto">
+            @csrf
+            <button type="submit" class="btn btn-outline-secondary btn-sm my-1">Sign out</button>
+          </form>
         </div>
       </div>
       @endif

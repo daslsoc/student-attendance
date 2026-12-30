@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookDistributionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\RegistrationSyncController;
 use App\Http\Middleware\EnsureTeacherAuthenticated;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +20,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login.form
 Route::post('/login', [AuthController::class, 'sendLoginLink'])
     ->middleware('throttle:5,1')
     ->name('login.send');
+Route::post('/logout', LogoutController::class)->name('logout');
 Route::get('/login/{token}', [AuthController::class, 'loginUsingToken'])->name('login.token');
 
 // Signed-in area. EnsureTeacherAuthenticated also re-checks that the account is
