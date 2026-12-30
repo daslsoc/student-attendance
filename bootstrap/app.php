@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\LogSlowRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -12,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // OPS-67: log slow requests (web and api).
+        $middleware->append(LogSlowRequests::class);
+
         // Add baseline security headers to every web response.
         $middleware->web(append: [
             SecurityHeaders::class,
