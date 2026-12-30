@@ -84,6 +84,10 @@
           </div>
           @endcanany
           <a class="nav-link" aria-current="page" href="{{route('help')}}">Help</a>
+          <form method="POST" action="{{ route('logout') }}" class="d-flex ms-lg-auto">
+            @csrf
+            <button type="submit" class="btn btn-outline-secondary btn-sm my-1">Sign out</button>
+          </form>
         </div>
       </div>
       @endif
@@ -107,10 +111,8 @@
 
     @yield('content')
   </div>
-  {{-- Bootstrap's own JS now ships in the Vite bundle (see resources/js/app.js).
-       Full jQuery (not slim) stays on a CDN: DataTables on the Edit Attendance /
-       Full Year Report pages needs it. --}}
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  {{-- Bootstrap's JS ships in the Vite bundle (resources/js/app.js). jQuery and
+       DataTables load only on the pages that need them (resources/js/admin-tables.js). --}}
 
   @yield('scripts')
 

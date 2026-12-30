@@ -7,6 +7,7 @@ use App\Models\ClassModel;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Rules\StudentNumberList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -56,13 +57,12 @@ class AttendanceController extends Controller
         $request->validate([
             'subject_id' => 'required|exists:subjects,id',
             'class_id' => 'required|exists:classes,id',
-            'present_students' => 'required',
+            'present_students' => ['required', new StudentNumberList],
         ]);
 
-        $presentStudents = json_decode($request->present_students, true);
+        $presentStudents = StudentNumberList::decode($request->present_students);
         $today = now()->toDateString();
         $teacherId = session('teacher_id');
-        $teacherName = session('teacher_name');
         $subjectId = $request->subject_id;
         $classId = $request->class_id;
 
@@ -80,7 +80,7 @@ class AttendanceController extends Controller
 
         // Remove records that are no longer selected.
         if (! empty($toRemove)) {
-            Log::info("$teacherName unselected the following students as previously attended:", $toRemove);
+            Log::info("Teacher {$teacherId} unselected students as previously attended.", ['count' => count($toRemove)]);
             Attendance::where('subject_id', $subjectId)
                 ->where('class_id', $classId)
                 ->whereDate('date', $today)
@@ -100,7 +100,7 @@ class AttendanceController extends Controller
             ]);
         }
 
-        Log::info(session('teacher_name').' submitted student attendance.');
+        Log::info("Teacher {$teacherId} submitted student attendance.");
 
         return redirect()->route('attendance.selection')->with('message', 'Attendance submitted successfully.');
     }

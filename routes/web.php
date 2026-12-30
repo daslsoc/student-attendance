@@ -6,12 +6,26 @@ use App\Http\Controllers\Admin\UserAdminController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookDistributionController;
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\RegistrationSyncController;
 use App\Http\Middleware\EnsureTeacherAuthenticated;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+// Browsers report Content-Security-Policy violations here (OPS-17): no CSRF
+// (bootstrap/app.php), no session or cookies, throttled per IP.
+Route::post('/csp-report', CspReportController::class)
+    ->withoutMiddleware([PreventRequestForgery::class, StartSession::class, ShareErrorsFromSession::class, AddQueuedCookiesToResponse::class, EncryptCookies::class])
+    ->middleware('throttle:30,1')
+    ->name('csp.report');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login.form');
 // Throttle link requests so the endpoint can't be used to spam a teacher's
@@ -19,6 +33,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login.form
 Route::post('/login', [AuthController::class, 'sendLoginLink'])
     ->middleware('throttle:5,1')
     ->name('login.send');
+Route::post('/logout', LogoutController::class)->name('logout');
 Route::get('/login/{token}', [AuthController::class, 'loginUsingToken'])->name('login.token');
 
 // Signed-in area. EnsureTeacherAuthenticated also re-checks that the account is

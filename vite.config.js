@@ -5,7 +5,7 @@ import laravel from 'laravel-vite-plugin';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/scss/app.scss', 'resources/js/app.js'],
+            input: ['resources/scss/app.scss', 'resources/js/app.js', 'resources/js/admin-tables.js'],
             refresh: true,
         }),
     ],
@@ -21,7 +21,7 @@ export default defineConfig({
             reporter: ['text', 'html', 'lcov'],
             reportsDirectory: 'tests/js-coverage',
             include: ['resources/js/**/*.js'],
-            exclude: ['resources/js/bootstrap.js', 'resources/js/app.js'],
+            exclude: ['resources/js/bootstrap.js', 'resources/js/app.js', 'resources/js/admin-tables.js'],
         },
     },
 });

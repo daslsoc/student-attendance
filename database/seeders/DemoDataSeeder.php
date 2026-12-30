@@ -27,6 +27,11 @@ class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
+        // Fake teacher, students and attendance: never on the live site.
+        if (app()->isProduction()) {
+            throw new \RuntimeException('DemoDataSeeder adds fake data and must not run in production.');
+        }
+
         $today = now()->toDateString();
 
         // A teacher to own the attendance records.

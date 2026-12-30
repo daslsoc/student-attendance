@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Log;
  */
 class RegistrationSync extends Command
 {
-    protected $signature = 'registration:sync {--dry-run : Report what would change without writing anything}';
+    protected $signature = 'registration:sync {--dry-run : Report what would change without writing anything}
+        {--force : Proceed even if the run would unenrol a large share of students (the yearly roll-over)}';
 
     protected $description = 'Sync student allocations from the registration app and enrol them.';
 
@@ -23,7 +24,7 @@ class RegistrationSync extends Command
         $dryRun = (bool) $this->option('dry-run');
 
         try {
-            $result = $sync->sync($dryRun);
+            $result = $sync->sync($dryRun, (bool) $this->option('force'));
         } catch (RegistrationApiException $e) {
             Log::error('Registration sync failed', ['error' => $e->getMessage()]);
             $this->error($e->getMessage());

@@ -65,6 +65,11 @@ return [
     |
     */
 
+    /*
+    | OPS-67: requests slower than this (ms) are logged as one warning line.
+    */
+    'slow_request_ms' => (int) env('SLOW_REQUEST_MS', 5000),
+
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*

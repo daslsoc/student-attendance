@@ -77,24 +77,42 @@ runs:
   later does nothing.
 
 So: put `ROLE_ROLLOUT_ADMIN_EMAIL=<the admin's login email>` in the prod
-`.env` **before** running `php artisan migrate --force` for that deploy.
+`.env` **before** running `php-8.4 artisan migrate --force` for that deploy.
 
 ## Every deploy
 
-7. **Run after uploading files:**
+Do these in order (OPS-67). `php-8.4` is DreamHost's PHP 8.4 binary; plain `php` is 8.2.
+
+7. **Go to maintenance mode first if `vendor/` or the migrations change:**
    ```bash
-   php artisan optimize:clear     # drop any stale compiled caches FIRST
-   php artisan migrate --force    # apply new migrations to the prod MySQL DB
-   php artisan config:cache       # optional: rebuild caches from the prod .env
-   php artisan route:cache
+   php-8.4 artisan down --retry=60
    ```
-   If you skip `optimize:clear`, a stale cache can silently override `.env`.
-8. **Fix writable paths.** Uploading can reset permissions. The web user must
-   be able to write:
+   Upload a new `vendor/` as **`vendor.new/`** and swap it in, never on top of
+   the running one:
    ```bash
-   chmod -R 775 storage bootstrap/cache
+   mv vendor vendor.old && mv vendor.new vendor
+   # check the site, then: rm -rf vendor.old
    ```
-   (and ensure correct group ownership for the web server user).
+   On 29 Dec 2026 uploading library files on top of a running site gave a few
+   seconds of PHP fatal errors (half-copied files) on two of these apps.
+8. **Upload the code and `public/build/`** (built locally with
+   `npm ci && npm run build`). **Never upload `bootstrap/cache/*.php` or `.env`.**
+9. **Rebuild the caches, then bring the site back:**
+   ```bash
+   php-8.4 artisan optimize:clear
+   php-8.4 artisan migrate --force
+   php-8.4 artisan optimize     # caches config, events, routes and views
+   php-8.4 artisan up
+   ```
+10. **After ANY later `.env` change run `php-8.4 artisan optimize` again.**
+    Config is cached, so `.env` edits are otherwise ignored.
+11. **OPcache: keep DreamHost's default `validate_timestamps=On`** (files are
+    rechecked every 2 s). An upload-on-top deploy can't restart PHP, so turning
+    it off would keep the old code running. Decision recorded (OPS-67).
+12. **Fix writable paths** if uploading reset them:
+    ```bash
+    chmod -R 775 storage bootstrap/cache
+    ```
 
 ## After deploy — smoke test
 
