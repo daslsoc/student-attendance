@@ -7,6 +7,7 @@ use App\Models\ClassModel;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Rules\StudentNumberList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -56,12 +57,11 @@ class BookDistributionController extends Controller
         $request->validate([
             'subject_id' => 'required|exists:subjects,id',
             'class_id' => 'required|exists:classes,id',
-            'present_students' => 'required',
+            'present_students' => ['required', new StudentNumberList],
         ]);
 
-        $presentStudents = json_decode($request->present_students, true);
+        $presentStudents = StudentNumberList::decode($request->present_students);
         $teacherId = session('teacher_id');
-        $teacherName = session('teacher_name');
         $subjectId = $request->subject_id;
         $classId = $request->class_id;
         $currentYear = now()->year;
@@ -78,7 +78,7 @@ class BookDistributionController extends Controller
         $toRemove = array_diff($currentBooks, $presentStudents);
 
         if (! empty($toRemove)) {
-            Log::info("$teacherName unselected the following students as previously having books:", $toRemove);
+            Log::info("Teacher {$teacherId} unselected students as previously having books.", ['count' => count($toRemove)]);
 
             BookDistribution::where('subject_id', $subjectId)
                 ->where('class_id', $classId)
@@ -97,7 +97,7 @@ class BookDistributionController extends Controller
             ]);
         }
 
-        Log::info(session('teacher_name').' submitted an update to the book distribution.');
+        Log::info("Teacher {$teacherId} submitted an update to the book distribution.");
 
         return redirect()->route('book_distribution.selection')->with('message', 'Book distribution updated successfully.');
     }
