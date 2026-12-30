@@ -16,7 +16,7 @@
   @stack('styles')
 </head>
 
-<body>
+<body class="d-flex flex-column min-vh-100">
 
   <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container-fluid">
@@ -114,11 +114,7 @@
 
   @yield('scripts')
 
-  <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4 border-top">
-    <div class="col-md-4 d-flex align-items-center">
-      <span class="mx-3 mb-3 mb-md-0 text-body-secondary">Developed and supported by CodiPhi Solutions</span>
-    </div>
-  </footer>
+  @include('partials.site-footer')
 </body>
 
 </html>
